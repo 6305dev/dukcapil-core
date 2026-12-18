@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% block title %}Riwayat Kerja Saya — Dukcapil Simpati{% endblock %}
+{% block page_title %}Riwayat Kerja Saya{% endblock %}
+{% block content %}
+<div class="space-y-4">
+    <form method="GET" action="/history" class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end gap-3 shadow-sm">
+        <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Mulai</label>
+            <input type="date" name="start_date" value="{{ start_date }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Akhir</label>
+            <input type="date" name="end_date" value="{{ end_date }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+        </div>
+        <div class="flex-1 min-w-[200px]">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Cari NIK / Nama</label>
+            <input type="text" name="q" value="{{ search }}" placeholder="NIK atau Nama Pemohon..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+        </div>
+        <button type="submit" class="rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-600">Filter</button>
+    </form>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                    <th class="px-4 py-3 text-left">Antrian</th>
+                    <th class="px-4 py-3 text-left">Pemohon</th>
+                    <th class="px-4 py-3 text-left">Item / Tahapan</th>
+                    <th class="px-4 py-3 text-left">Waktu Selesai</th>
+                    <th class="px-4 py-3 text-right">Detail</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% if rows.is_empty() %}
+                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Belum ada riwayat kerja pada rentang tanggal ini.</td></tr>
+                {% else %}
+                {% for row in rows %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono font-semibold text-slate-900">{{ row.nomor_antrian }}</td>
+                    <td class="px-4 py-3">
+                        <div class="font-medium text-slate-900">{{ row.nama }}</div>
+                        <div class="text-xs font-mono text-slate-500">{{ row.nik }}</div>
+                    </td>
+                    <td class="px-4 py-3 text-slate-700">{{ row.item_label }}</td>
+                    <td class="px-4 py-3 text-xs text-slate-500">{{ row.selesai_text }}</td>
+                    <td class="px-4 py-3 text-right">
+                        <a href="/permohonan/{{ row.permohonan_id }}" class="text-blue-600 hover:underline font-medium">Lihat →</a>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

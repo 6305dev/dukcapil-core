@@ -1,0 +1,76 @@
+{% extends "layouts/app.html" %}
+{% block title %}Laporan & Rekapitulasi — Dukcapil Simpati{% endblock %}
+{% block page_title %}Laporan & Rekapitulasi{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <form method="GET" action="/laporan" class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end justify-between gap-3 shadow-sm">
+        <div class="flex flex-wrap items-end gap-3">
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Mulai</label>
+                <input type="date" name="start_date" value="{{ start_date }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Akhir</label>
+                <input type="date" name="end_date" value="{{ end_date }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+            </div>
+            <button type="submit" class="rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-600">Tampilkan</button>
+        </div>
+        <a href="/laporan/export?start_date={{ start_date }}&end_date={{ end_date }}"
+            class="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">
+            ↓ Export CSV
+        </a>
+    </form>
+
+    <!-- Rekap Dokumen -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 font-semibold text-sm text-slate-800">
+            Rekapitulasi Dokumen Kependudukan
+        </div>
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                    <th class="px-4 py-3 text-left">Jenis Dokumen</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3 text-right">Selesai</th>
+                    <th class="px-4 py-3 text-right">Belum Selesai</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for r in rekap_dokumen %}
+                <tr>
+                    <td class="px-4 py-2.5 font-medium text-slate-800">{{ r.jenis_dokumen }}</td>
+                    <td class="px-4 py-2.5 text-right font-mono">{{ r.total }}</td>
+                    <td class="px-4 py-2.5 text-right font-mono text-emerald-700">{{ r.selesai }}</td>
+                    <td class="px-4 py-2.5 text-right font-mono text-amber-700">{{ r.belum }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Produktivitas Petugas -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 font-semibold text-sm text-slate-800">
+            Produktivitas Petugas (Tahapan & Dokumen Selesai)
+        </div>
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                    <th class="px-4 py-3 text-left">Petugas</th>
+                    <th class="px-4 py-3 text-left">Role</th>
+                    <th class="px-4 py-3 text-right">Total Diselesaikan</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for p in produktivitas %}
+                <tr>
+                    <td class="px-4 py-2.5 font-medium text-slate-800">{{ p.name }}</td>
+                    <td class="px-4 py-2.5 text-xs text-slate-600">{{ p.role_code }}</td>
+                    <td class="px-4 py-2.5 text-right font-mono font-bold">{{ p.total_done }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

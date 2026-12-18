@@ -1,0 +1,74 @@
+{% extends "layouts/app.html" %}
+{% block title %}Antrian Kerja — Dukcapil Simpati{% endblock %}
+{% block page_title %}Antrian Kerja{% endblock %}
+{% block content %}
+<div class="space-y-4" x-data="{ tab: '{{ active_tab }}', q: '{{ search_query }}' }">
+    <!-- Top Controls: Tabs + Search + Create -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button"
+                    @click="tab = 'ready'"
+                    hx-get="/permohonan/list?tab=ready" hx-include="[name='q']" hx-target="#queue-list"
+                    :class="tab === 'ready' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                    class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+                    Siap Diproses
+                </button>
+                <button type="button"
+                    @click="tab = 'mine'"
+                    hx-get="/permohonan/list?tab=mine" hx-include="[name='q']" hx-target="#queue-list"
+                    :class="tab === 'mine' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                    class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+                    Sedang Saya Kerjakan
+                </button>
+                <button type="button"
+                    @click="tab = 'locked_other'"
+                    hx-get="/permohonan/list?tab=locked_other" hx-include="[name='q']" hx-target="#queue-list"
+                    :class="tab === 'locked_other' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                    class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+                    Dikunci Petugas Lain
+                </button>
+                {% if user_role == "front_desk" || user_role == "admin" %}
+                <button type="button"
+                    @click="tab = 'returned'"
+                    hx-get="/permohonan/list?tab=returned" hx-include="[name='q']" hx-target="#queue-list"
+                    :class="tab === 'returned' ? 'bg-amber-500 text-slate-950' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'"
+                    class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+                    Dikembalikan (Returned)
+                </button>
+                {% endif %}
+                {% if user_role == "admin" || user_role == "viewer" %}
+                <button type="button"
+                    @click="tab = 'all'"
+                    hx-get="/permohonan/list?tab=all" hx-include="[name='q']" hx-target="#queue-list"
+                    :class="tab === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                    class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+                    Semua Berkas
+                </button>
+                {% endif %}
+            </div>
+
+            {% if user_role == "front_desk" || user_role == "admin" %}
+            <a href="/permohonan/baru" class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition shadow-sm">
+                + Buat Permohonan
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center gap-3">
+            <input type="search" name="q" x-model="q"
+                placeholder="Cari Nomor Antrian, NIK (16 digit), atau Nama Pemohon..."
+                hx-get="/permohonan/list"
+                hx-trigger="keyup changed delay:300ms, search"
+                hx-target="#queue-list"
+                :hx-vals="JSON.stringify({ tab: tab })"
+                class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none">
+        </div>
+    </div>
+
+    <!-- Queue List -->
+    <div id="queue-list">
+        {% include "permohonan/_queue_list.html" %}
+    </div>
+</div>
+{% endblock %}

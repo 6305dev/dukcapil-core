@@ -1,0 +1,323 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ p.nomor_antrian }} — Workspace Permohonan{% endblock %}
+{% block page_title %}Workspace Permohonan #{{ p.nomor_antrian }}{% endblock %}
+{% block content %}
+<div class="space-y-5" x-data="{ rejectModal: false, previewUrl: '', previewName: '' }">
+    <!-- Header Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <a href="/permohonan" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                ← Kembali
+            </a>
+            <span class="text-xl font-bold font-mono text-slate-900">{{ p.nomor_antrian }}</span>
+            <span class="rounded bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">{{ p.tipe_permohonan }}</span>
+            <span class="rounded bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">Siklus #{{ p.current_cycle }}</span>
+        </div>
+        <div>
+            {% if p.status_code == "completed" %}
+            <span class="inline-flex items-center rounded-full bg-emerald-100 px-3.5 py-1 text-sm font-semibold text-emerald-800">✓ Selesai</span>
+            {% else if p.status_code == "returned" %}
+            <span class="inline-flex items-center rounded-full bg-amber-100 px-3.5 py-1 text-sm font-semibold text-amber-800">! Dikembalikan</span>
+            {% else %}
+            <span class="inline-flex items-center rounded-full bg-blue-100 px-3.5 py-1 text-sm font-semibold text-blue-800">● Sedang Diproses</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if let Some(msg) = flash_error %}
+    <div class="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{{ msg }}</div>
+    {% endif %}
+
+    <!-- Horizontal Stepper -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
+        <div class="flex items-center justify-between min-w-[600px] gap-2">
+            {% for step in active_steps %}
+            <div class="flex-1 flex items-center gap-2">
+                <div class="flex items-center gap-2.5">
+                    {% if step.is_done %}
+                    <div class="h-8 w-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold shrink-0">✓</div>
+                    {% else if step.is_active %}
+                    <div class="h-8 w-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold shrink-0 ring-4 ring-blue-100">●</div>
+                    {% else %}
+                    <div class="h-8 w-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold shrink-0">{{ loop.index }}</div>
+                    {% endif %}
+                    <div>
+                        <div class="text-xs font-semibold text-slate-900">{{ step.label }}</div>
+                        <div class="text-[11px] text-slate-500">
+                            {% if let Some(oleh) = step.oleh_name %}{{ oleh }}{% else %}Menunggu{% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% if !loop.last %}
+                <div class="flex-1 h-0.5 bg-slate-200 mx-2"></div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Lock & Claim Bar (Read-Only by default) -->
+    {% if p.status_code != "completed" %}
+    <div class="rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3
+        {% if is_locked_by_me %}bg-blue-50 border-blue-200
+        {% else if is_locked_by_other %}bg-amber-50 border-amber-200
+        {% else %}bg-white border-slate-200{% endif %}">
+        <div class="text-sm">
+            {% if is_locked_by_me %}
+            <span class="font-semibold text-blue-900">🔓 Berkas dikunci oleh Anda</span>
+            <span class="text-blue-700 ml-2">({{ lock_ttl_text }})</span>
+            {% else if is_locked_by_other %}
+            <span class="font-semibold text-amber-900">🔒 Sedang dikunci oleh {{ lock_owner_name }}</span>
+            <span class="text-amber-700 ml-2">({{ lock_ttl_text }})</span>
+            {% else %}
+            <span class="font-medium text-slate-700">Mode Baca (Read-Only). Klaim berkas untuk memulai atau memproses tahapan.</span>
+            {% endif %}
+        </div>
+        <div class="flex items-center gap-2">
+            {% if can_claim %}
+            <form action="/permohonan/{{ p.id }}/claim" method="POST">
+                <input type="hidden" name="tahapan_code" value="{{ claimable_tahapan_code }}">
+                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm">
+                    Klaim & Mulai Proses ({{ claimable_tahapan_label }})
+                </button>
+            </form>
+            {% endif %}
+            {% if is_locked_by_me || (is_locked_by_other && user_role == "admin") %}
+            <form action="/permohonan/{{ p.id }}/unlock" method="POST">
+                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    Lepas Kunci
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column (60% -> 7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+            <!-- Data Pemohon -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">Data Pemohon</h2>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                    <div>
+                        <dt class="text-xs text-slate-500">NIK</dt>
+                        <dd class="font-mono font-semibold text-slate-900">{{ p.nik }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Nama Pemohon</dt>
+                        <dd class="font-semibold text-slate-900">{{ p.nama }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Email</dt>
+                        <dd class="text-slate-700">{{ p.email }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Telepon</dt>
+                        <dd class="text-slate-700">{{ p.telpon_display }}</dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs text-slate-500 mb-1">Jenis Permohonan</dt>
+                        <dd class="flex flex-wrap gap-1.5">
+                            {% for j in p.jenis_permohonan %}
+                            <span class="rounded bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">{{ j }}</span>
+                            {% endfor %}
+                        </dd>
+                    </div>
+                    {% if let Some(ket) = p.keterangan %}
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs text-slate-500">Keterangan</dt>
+                        <dd class="text-slate-700 bg-slate-50 rounded-lg p-2.5 mt-1">{{ ket }}</dd>
+                    </div>
+                    {% endif %}
+                </dl>
+            </div>
+
+            <!-- Target Dokumen (Checklist Operator) -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Target Dokumen ({{ docs_done_count }}/{{ dokumens.len() }} Selesai)</h2>
+                </div>
+                <div class="space-y-2">
+                    {% for doc in dokumens %}
+                    <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm">
+                        <div>
+                            <div class="font-medium text-slate-900">{{ doc.jenis_dokumen }}</div>
+                            {% if let Some(oleh) = doc.mulai_oleh_name %}
+                            <div class="text-xs text-emerald-700">Diselesaikan oleh {{ oleh }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            {% if can_toggle_dokumen %}
+                            <form action="/permohonan/{{ p.id }}/dokumen/{{ doc.id }}/toggle" method="POST">
+                                {% if doc.is_done %}
+                                <button type="submit" class="rounded-md bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-amber-100 hover:text-amber-800 transition">
+                                    ✓ Selesai (Batalkan?)
+                                </button>
+                                {% else %}
+                                <button type="submit" class="rounded-md bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-600 transition">
+                                    Tandai Selesai
+                                </button>
+                                {% endif %}
+                            </form>
+                            {% else %}
+                                {% if doc.is_done %}
+                                <span class="rounded bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">✓ Selesai</span>
+                                {% else %}
+                                <span class="rounded bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">Menunggu Operator</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Berkas Persyaratan Awal -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Berkas Persyaratan Awal</h2>
+                {% if berkas.is_empty() %}
+                <p class="text-sm text-slate-500">Belum ada berkas persyaratan yang diunggah.</p>
+                {% else %}
+                <div class="space-y-2">
+                    {% for b in berkas %}
+                    <div class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                        <div class="truncate pr-3">
+                            <div class="font-medium text-slate-800 truncate">{{ b.original_name }}</div>
+                            <div class="text-xs text-slate-400">Oleh {{ b.uploaded_by_name }}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" @click="previewUrl = '/files/berkas/{{ b.id }}'; previewName = '{{ b.original_name }}'"
+                                class="rounded bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200">
+                                Preview
+                            </button>
+                            <a href="/files/berkas/{{ b.id }}?download=1" class="rounded bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100">
+                                Unduh
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if can_upload_berkas %}
+                <form action="/permohonan/{{ p.id }}/berkas" method="POST" enctype="multipart/form-data" class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                    <input type="file" name="berkas" required accept=".jpg,.jpeg,.png,.pdf" class="text-xs text-slate-600">
+                    <button type="submit" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">
+                        + Upload Berkas
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column (40% -> 5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+            <!-- Panel Aksi Tahap Aktif -->
+            {% if can_act_on_active %}
+            <div class="bg-white rounded-xl border-2 border-blue-200 p-5 shadow-sm space-y-4">
+                <div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-blue-600">Panel Aksi Tahapan</div>
+                    <h2 class="text-lg font-bold text-slate-900">{{ active_tahapan_label }}</h2>
+                </div>
+
+                {% if active_tahapan_code == "penyerahan" %}
+                <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-3">
+                    <div class="text-xs font-semibold text-slate-700">Foto Bukti Penyerahan ({{ photos.len() }} terunggah, wajib min. 1)</div>
+                    {% for ph in photos %}
+                    <div class="flex items-center justify-between text-xs bg-white rounded border border-slate-200 px-2.5 py-1.5">
+                        <span class="truncate">{{ ph.original_name }}</span>
+                        <button type="button" @click="previewUrl = '/files/photo/{{ ph.id }}'; previewName = '{{ ph.original_name }}'" class="text-blue-600 font-medium">Lihat</button>
+                    </div>
+                    {% endfor %}
+                    <form action="/permohonan/{{ p.id }}/photo" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
+                        <input type="file" name="photo" required accept="image/*" class="text-xs text-slate-600 w-full">
+                        <button type="submit" class="rounded bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white shrink-0">Upload</button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <form action="/permohonan/{{ p.id }}/complete" method="POST" class="space-y-3">
+                    <input type="hidden" name="tahapan_code" value="{{ active_tahapan_code }}">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Catatan Petugas (Opsional)</label>
+                        <textarea name="catatan" rows="2" placeholder="Tambahkan catatan jika perlu..."
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 outline-none"></textarea>
+                    </div>
+
+                    {% if let Some(guard) = complete_guard_reason %}
+                    <div class="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                        {{ guard }}
+                    </div>
+                    <button type="button" disabled class="w-full rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-400 cursor-not-allowed">
+                        ✓ Selesaikan Tahap {{ active_tahapan_label }}
+                    </button>
+                    {% else %}
+                    <button type="submit" class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 shadow-sm transition">
+                        ✓ Selesaikan Tahap {{ active_tahapan_label }}
+                    </button>
+                    {% endif %}
+                </form>
+
+                {% if active_tahapan_code != "front_desk" && user_role != "front_desk" %}
+                <div class="pt-3 border-t border-slate-100">
+                    <button type="button" @click="rejectModal = true"
+                        class="w-full rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 transition">
+                        ✕ Tolak / Kembalikan ke Front Desk
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Riwayat Penolakan -->
+            {% if !tolak_history.is_empty() %}
+            <div class="bg-amber-50 rounded-xl border border-amber-200 p-5 space-y-3">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-amber-800">Riwayat Pengembalian Berkas</h2>
+                <div class="space-y-2.5">
+                    {% for t in tolak_history %}
+                    <div class="bg-white rounded-lg border border-amber-200 p-3 text-xs space-y-1">
+                        <div class="flex justify-between font-semibold text-slate-800">
+                            <span>Siklus #{{ t.cycle_no }} • {{ t.ditolak_di_label }}</span>
+                            <span class="text-slate-400">{{ t.created_at_text }}</span>
+                        </div>
+                        <div class="text-slate-600">Oleh: {{ t.oleh_name }}</div>
+                        <div class="text-red-700 font-medium">Alasan: {{ t.alasan }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Modal Penolakan -->
+    <div x-show="rejectModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+        <div @click.away="rejectModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">Kembalikan Berkas ke Front Desk</h3>
+            <p class="text-sm text-slate-600">Berkas akan membuka siklus baru dan kembali ke antrian Front Desk. Alasan wajib diisi.</p>
+            <form action="/permohonan/{{ p.id }}/reject" method="POST" class="space-y-4">
+                <input type="hidden" name="tahapan_code" value="{{ active_tahapan_code }}">
+                <textarea name="alasan" rows="3" required placeholder="Jelaskan kekurangan/kesalahan berkas..."
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-red-500 outline-none"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="rejectModal = false" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Batal</button>
+                    <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Konfirmasi Tolak</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Preview Berkas Inline -->
+    <div x-show="previewUrl !== ''" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 p-4">
+        <div @click.away="previewUrl = ''" class="bg-white rounded-2xl max-w-4xl w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                <span class="font-semibold text-sm text-slate-800 truncate" x-text="previewName"></span>
+                <button type="button" @click="previewUrl = ''" class="rounded-lg bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200">Tutup ✕</button>
+            </div>
+            <iframe :src="previewUrl" class="flex-1 w-full bg-slate-100"></iframe>
+        </div>
+    </div>
+</div>
+{% endblock %}

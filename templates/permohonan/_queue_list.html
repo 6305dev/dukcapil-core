@@ -1,0 +1,73 @@
+{% if items.is_empty() %}
+<div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
+    <div class="text-base font-medium text-slate-700">Tidak ada berkas pada kategori ini.</div>
+    <p class="text-sm mt-1">Coba ubah tab status atau kata kunci pencarian.</p>
+</div>
+{% else %}
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                    <th class="px-4 py-3 text-left">Antrian & Tipe</th>
+                    <th class="px-4 py-3 text-left">Pemohon</th>
+                    <th class="px-4 py-3 text-left">Layanan</th>
+                    <th class="px-4 py-3 text-left">Tahapan Aktif</th>
+                    <th class="px-4 py-3 text-left">Status Lock</th>
+                    <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for item in items %}
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <div class="font-mono font-bold text-slate-900">{{ item.nomor_antrian }}</div>
+                        <span class="inline-flex mt-1 items-center rounded px-2 py-0.5 text-[11px] font-semibold
+                            {% if item.tipe_permohonan == "prioritas" %}bg-rose-100 text-rose-800
+                            {% else if item.tipe_permohonan == "reguler" %}bg-slate-100 text-slate-700
+                            {% else %}bg-indigo-100 text-indigo-800{% endif %}">
+                            {{ item.tipe_permohonan }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="font-medium text-slate-900">{{ item.nama }}</div>
+                        <div class="text-xs font-mono text-slate-500">{{ item.nik }}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex flex-wrap gap-1 max-w-xs">
+                            {% for j in item.jenis_permohonan %}
+                            <span class="inline-flex rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">{{ j }}</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        {% if item.status_code == "completed" %}
+                        <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">✓ Selesai</span>
+                        {% else if item.status_code == "returned" %}
+                        <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">! Dikembalikan (Siklus #{{ item.current_cycle }})</span>
+                        {% else %}
+                        <span class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">{{ item.current_tahapan_label }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-xs">
+                        {% if let Some(locker) = item.lock_label %}
+                        <span class="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-1 text-amber-800 font-medium">
+                            🔒 {{ locker }}
+                        </span>
+                        {% else %}
+                        <span class="text-slate-400">Terbuka</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-right">
+                        <a href="/permohonan/{{ item.id }}"
+                            class="inline-flex items-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-600 transition">
+                            Buka Workspace →
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}

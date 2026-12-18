@@ -1,0 +1,70 @@
+{% extends "layouts/app.html" %}
+{% block title %}Statistik & SLA — Dukcapil Simpati{% endblock %}
+{% block page_title %}Statistik Layanan & SLA{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <form method="GET" action="/statistik" class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end gap-3 shadow-sm">
+        <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Mulai</label>
+            <input type="date" name="start_date" value="{{ start_date }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Akhir</label>
+            <input type="date" name="end_date" value="{{ end_date }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+        </div>
+        <button type="submit" class="rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-600">Terapkan</button>
+    </form>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Permohonan</div>
+            <div class="text-3xl font-bold text-slate-900 mt-1">{{ total_permohonan }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Selesai Penyerahan</div>
+            <div class="text-3xl font-bold text-emerald-600 mt-1">{{ total_completed }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sedang Diproses</div>
+            <div class="text-3xl font-bold text-blue-600 mt-1">{{ total_in_progress }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Dikembalikan (Returned)</div>
+            <div class="text-3xl font-bold text-amber-600 mt-1">{{ total_returned }}</div>
+        </div>
+    </div>
+
+    <!-- Distribusi Posisi Tahapan & Rata-rata SLA -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Distribusi Berkas Aktif Per Tahapan</h2>
+            <div class="space-y-3">
+                {% for row in stage_counts %}
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="font-medium text-slate-700">{{ row.label }}</span>
+                        <span class="font-bold text-slate-900">{{ row.count }} berkas</span>
+                    </div>
+                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-blue-600 rounded-full" style="width: {{ row.percent }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Rata-Rata Waktu Proses SLA Per Tahapan</h2>
+            <div class="divide-y divide-slate-100 text-sm">
+                {% for row in sla_rows %}
+                <div class="py-2.5 flex items-center justify-between">
+                    <span class="font-medium text-slate-700">{{ row.label }}</span>
+                    <span class="font-mono text-slate-900 font-semibold">{{ row.avg_minutes_text }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

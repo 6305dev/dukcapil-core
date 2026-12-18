@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% block title %}Chat Internal — Dukcapil Simpati{% endblock %}
+{% block page_title %}Chat Internal Petugas{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[calc(100vh-11rem)]">
+    <!-- Messages Area (SSE Real-time) -->
+    <div id="chat-messages" hx-ext="sse" sse-connect="/chat/stream" sse-swap="message" hx-swap="beforeend"
+        class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50">
+        {% for m in messages %}
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-2.5 max-w-2xl shadow-xs">
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-slate-900">{{ m.sender_name }} <span class="font-normal text-blue-600">({{ m.sender_role }})</span></span>
+                <span class="text-slate-400">{{ m.created_at_text }}</span>
+            </div>
+            <p class="text-sm text-slate-800 mt-1 whitespace-pre-wrap">{{ m.body }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Send Form -->
+    <form hx-post="/chat/send" hx-swap="none" @htmx:after-request="this.reset()"
+        class="p-3 border-t border-slate-200 bg-white flex items-center gap-2 rounded-b-xl">
+        <input type="text" name="body" required maxlength="2000" placeholder="Tulis pesan untuk tim Dukcapil..."
+            class="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 outline-none">
+        <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition">
+            Kirim
+        </button>
+    </form>
+</div>
+{% endblock %}
